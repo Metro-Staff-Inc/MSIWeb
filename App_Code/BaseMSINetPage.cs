@@ -22,6 +22,8 @@ namespace MSI.Web.MSINet
         protected bool _isPDA = false;
         protected bool _isAuthorized = false;
         protected bool _logOff = false;
+        /// <summary>True when the user's client list could not be read (an error, not "no clients"). Used by Unauthorized.aspx.</summary>
+        protected bool _clientLoadFailed = false;
         protected bool _pageRequiresClientInfo = true;
 
         public Client ClientInfo
@@ -35,7 +37,9 @@ namespace MSI.Web.MSINet
         {
             if (!this.IsAuthorizedAccess())
             {
-                Response.Redirect("~/auth/Unauthorized.aspx");
+                // the login's roles do not allow this page; tell Unauthorized.aspx which page it was
+                Response.Redirect("~/auth/Unauthorized.aspx?reason=role&page="
+                    + Server.UrlEncode(System.IO.Path.GetFileNameWithoutExtension(Request.CurrentExecutionFilePath)));
             }
             
             InitSession();
@@ -48,7 +52,7 @@ namespace MSI.Web.MSINet
                 if (_clientInfo == null)
                 {
                     //if client is null then user is unauthorized.
-                    Response.Redirect("~/auth/Unauthorized.aspx");
+                    Response.Redirect("~/auth/Unauthorized.aspx?reason=client");
                 }
             }
 
@@ -156,10 +160,12 @@ namespace MSI.Web.MSINet
                         Session["Clients"] = _clients;
                         this.SetPreferredClient();
                         //_clientInfo = clientBL.GetClientIn
-                        if( _clientInfo != null )
+                        if (_clientInfo != null)
+                        {
                             Session["ClientInfo"] = _clientInfo;
-                        _clientPrefs = clientBL.GetClientPreferencesByID(_clientInfo.ClientID);
-                        Session["ClientPrefs"] = _clientPrefs;
+                            _clientPrefs = clientBL.GetClientPreferencesByID(_clientInfo.ClientID);
+                            Session["ClientPrefs"] = _clientPrefs;
+                        }
                         /* get client preferences */
                     }
                     else
@@ -171,6 +177,8 @@ namespace MSI.Web.MSINet
                 }
                 catch (Exception ex)
                 {
+                    _clientLoadFailed = true;
+                    _clientInfo = null;
                     Session["ClientInfo"] = null;
                     Session["ClientPrefs"] = null;
                     Session["Clients"] = null;
@@ -178,16 +186,43 @@ namespace MSI.Web.MSINet
             }
         }
 
+        /// <summary>
+        /// Picks the client a user starts in, from the clients they are allowed to see (_clients):
+        ///   1. the client they last switched to in this browser, if they still have it;
+        ///   2. otherwise the first client flagged as their default;
+        ///   3. otherwise the first client in their list (alphabetical), so that a user whose default
+        ///      client was voided, or who has no default at all, can still use the site.
+        /// </summary>
         protected void SetPreferredClient()
         {
+            if (_clients == null || _clients.Count == 0)
+            {
+                return;   // no memberships at all: the page sends them to Unauthorized
+            }
+
+            int lastClientId = MSI.Web.MSINet.Common.LastClientCookie.Read(Context);
+            if (lastClientId > 0)
+            {
+                foreach (Client client in _clients)
+                {
+                    if (client.ClientID == lastClientId)
+                    {
+                        _clientInfo = client;
+                        return;
+                    }
+                }
+            }
+
             foreach (Client client in _clients)
             {
                 if (client.PreferredClient)
                 {
                     _clientInfo = client;
-                    break;
+                    return;
                 }
             }
+
+            _clientInfo = (Client)_clients[0];
         }
         protected void LoadClientLocationTypes()
         {

@@ -150,6 +150,8 @@ namespace MSI.Web.Controls
                     _clientPrefs.DisplayPayRate = _clientPrefs.DisplayPayRate && 
                         Context.User.IsInRole("NoViewPayRates") == false;
                     Session["ClientPrefs"] = _clientPrefs;
+                    // remember this choice so the user starts here next time (see LastClientCookie)
+                    MSI.Web.MSINet.Common.LastClientCookie.Save(Context, client.ClientID);
                     return true;
                 }
             }
