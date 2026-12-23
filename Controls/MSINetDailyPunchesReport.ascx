@@ -60,6 +60,10 @@
                 ReadOnly="true" ItemStyle-HorizontalAlign="Right"
                 DataFormatString="{0:F2}"
                 HeaderText="Hours"/>
+              <asp:BoundField DataField="PayRate"
+                ReadOnly="true" ItemStyle-HorizontalAlign="Right"
+                DataFormatString="{0:C2}"
+                HeaderText="Pay Rate"/>
             </Columns>
         </asp:GridView>
         <asp:ObjectDataSource ID="ObjectDataSource1" runat="server">

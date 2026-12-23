@@ -1614,62 +1614,26 @@ namespace MSI.Web.Controls
 
         private void SendEMail()
         {
-            System.Net.Mail.MailMessage message = null;
             try
             {
-                System.Net.Mail.SmtpClient mailClient = new System.Net.Mail.SmtpClient();
-                mailClient.UseDefaultCredentials = false;
-                System.Configuration.Configuration rootWebConfig1 =
-                                System.Web.Configuration.WebConfigurationManager.OpenWebConfiguration(null);
-                System.Configuration.KeyValueConfigurationElement email =
-                    rootWebConfig1.AppSettings.Settings["submitApprovedEmail"];
-                System.Configuration.KeyValueConfigurationElement pwd =
-                    rootWebConfig1.AppSettings.Settings["submitApprovedPwd"];
-                System.Net.ICredentialsByHost credentials = new System.Net.NetworkCredential(email.Value, pwd.Value);
-                mailClient.Credentials = credentials;
-                mailClient.DeliveryMethod = System.Net.Mail.SmtpDeliveryMethod.Network;
-                mailClient.Host = "smtp.msistaff.com";
-                mailClient.Port = 5190; //587
-                message = new System.Net.Mail.MailMessage();
-                message.From = new System.Net.Mail.MailAddress(email.Value);
-                message.To.Add("approvedhours@msistaff.com");
+                List<string> recipients = new List<string> { "approvedhours@msistaff.com" };
                 switch (ClientInfo.ClientID)
                 {
-                    case 30:
-                        message.To.Add("list-ah-elitemanufacturing@msistaff.com");  //chris@emt333.com
-                        break;
-                    case 121:
-                        message.To.Add("list-ah-wiseplastics@msistaff.com"); 
-                        break;
-                    case 186:
-                        message.To.Add("list-ah-tutco@msistaff.com"); //DShire@Fastheat.com
-                        break;
-                    case 158:
-                        message.To.Add("list-ah-pmall@msistaff.com"); //deborahw@pmall.com, mariah@pmall.com, billr@pmall.com
-                        break;
-                    case 166:
-                        message.To.Add("list-ah-printmailingsolutions@msistaff.com"); //jprebis@algworldwide.com
-                        break;
-                    case 211:
-                        message.To.Add("list-ah-continentalweb@msistaff.com"); //asanchez@continentalweb.com
-                        break;
+                    case 30: recipients.Add("list-ah-elitemanufacturing@msistaff.com"); break;
+                    case 121: recipients.Add("list-ah-wiseplastics@msistaff.com"); break;
+                    case 186: recipients.Add("list-ah-tutco@msistaff.com"); break;
+                    case 158: recipients.Add("list-ah-pmall@msistaff.com"); break;
+                    case 166: recipients.Add("list-ah-printmailingsolutions@msistaff.com"); break;
+                    case 211: recipients.Add("list-ah-continentalweb@msistaff.com"); break;
                 }
-                message.Subject = ClientInfo.ClientName + " Hours are approved";
-                message.Body = "Hours have been approved for " + ClientInfo.ClientName + " for week ending " + this.WeekEnding.ToString("MM/dd/yyyy");
-                message.IsBodyHtml = false;
-
-                mailClient.Send(message);
+                string subject = ClientInfo.ClientName + " Hours are approved";
+                string bodyText = "Hours have been approved for " + ClientInfo.ClientName + " for week ending " + this.WeekEnding.ToString("MM/dd/yyyy");
+                // Relay through Resend (see MailService / Web.config).
+                MSI.Web.MSINet.Common.MailService.Send(subject, bodyText, recipients, null, null, false, null);
             }
             catch (Exception ex)
             {
                 Console.WriteLine(ex);
-            }
-            finally
-            {
-                if (message != null)
-                {
-                    message.Dispose();
-                }
             }
         }
 

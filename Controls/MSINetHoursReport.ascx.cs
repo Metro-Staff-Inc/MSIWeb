@@ -732,6 +732,15 @@ namespace MSI.Web.Controls
                 this.hdnWeekEndDate.Visible = false;
                 this.pnlApprovalInfo.Visible = false;
             }
+
+            // Daily Labor Report (.xlsx, one tab per day + Weekly Summary). Only for the clients
+            // listed in appSettings DailyLaborReport.ClientIds, and only on the on-screen report.
+            this.lnkExportDailyLabor.Visible = this.lnkExport.Visible && _exportType == ExportType.None
+                && DailyLaborReportBL.IsEnabledForClient(ClientInfo.ClientID);
+            this.lnkExportDailyLabor.NavigateUrl = "~/auth/DailyLaborReportXlsx.aspx?date=" + this.GetSelectedDate();
+
+            // Shift Headcount (.xlsx): who is on the clock right now, per shift. Same client list as the Daily Labor Report.
+            this.phShiftHeadcount.Visible = this.lnkExportDailyLabor.Visible;
         }
 
         protected void rptrHoursReport_ItemCommand(Object src, RepeaterCommandEventArgs e)
@@ -2411,89 +2420,40 @@ namespace MSI.Web.Controls
 
         private void SendEMail(bool approve)
         {
-            System.Net.Mail.MailMessage message = null;
             try
             {
-                System.Net.Mail.SmtpClient mailClient = new System.Net.Mail.SmtpClient();
-                mailClient.UseDefaultCredentials = false;
-
-                Configuration rootWebConfig1 =
-                                System.Web.Configuration.WebConfigurationManager.OpenWebConfiguration("~");
-
-                KeyValueConfigurationElement email =
-                    rootWebConfig1.AppSettings.Settings["submitApprovedEmail"];
-                KeyValueConfigurationElement userId =
-                    rootWebConfig1.AppSettings.Settings["submitApprovedUserId"];
-                KeyValueConfigurationElement pwd =
-                    rootWebConfig1.AppSettings.Settings["submitApprovedPwd"];
-                //System.Net.ICredentialsByHost credentials = new System.Net.NetworkCredential(userId.Value, pwd.Value, "msistaff.com");
-                //System.Net.ICredentialsByHost credentials = new System.Net.NetworkCredential("MetroStaff@msistaff.com", "Emp!0ysr(");
-                System.Net.ICredentialsByHost credentials = new System.Net.NetworkCredential("metrostaffinc@gmail.com", "isouhrfseigmwnzs");
-                mailClient.Credentials = credentials;
-                mailClient.DeliveryMethod = System.Net.Mail.SmtpDeliveryMethod.Network;
-                //mailClient.Host = "smtp.office365.com";
-                mailClient.Host = "smtp.gmail.com";
-                mailClient.Port = 587; 
-                mailClient.EnableSsl = true;
-                message = new System.Net.Mail.MailMessage();
-                //message.From = new System.Net.Mail.MailAddress(email.Value);
-                message.From = new System.Net.Mail.MailAddress("MetroStaff@msistaff.com");
-                message.To.Add("medwards@msistaff.com");
-                message.To.Add("imolina@msistaff.com");
-                message.To.Add("cmendoza@msistaff.com");
-                //message.To.Add("virginia@msistaff.com");
-                message.To.Add("anperez@msistaff.com");
-                message.To.Add("lgarcia@msistaff.com");
-                message.To.Add("msanchez@msistaff.com");
-                message.To.Add("lisa@msistaff.com");
-                message.To.Add("vtello@msistaff.com");
-                message.To.Add("atovar@msistaff.com");
-                message.To.Add("jmurfey@msistaff.com");
-
-                //message.To.Add("approvedhours@msistaff.com");
+                List<string> recipients = new List<string>
+                {
+                    "list-approvedhours@msistaff.com",
+                    "admin@msistaff.com"
+                };
                 switch (ClientInfo.ClientID)
                 {
-                    case 30:
-                        message.To.Add("list-ah-elitemanufacturing@msistaff.com");  //chris@emt333.com
-                        break;
-                    case 121:
-                        message.To.Add("list-ah-wiseplastics@msistaff.com"); //Rich.Burfield@wiseplastics.com, Dan.Clark@wiseplastics.com
-                        break;
-                    case 186:
-                        message.To.Add("list-ah-tutco@msistaff.com"); //DShire@Fastheat.com
-                        break;
-                    case 158:
-                        message.To.Add("list-ah-pmall@msistaff.com"); //deborahw@pmall.com, mariah@pmall.com, billr@pmall.com
-                        break;
-                    case 211:
-                        message.To.Add("list-ah-continentalweb@msistaff.com"); //asanchez@continentalweb.com
-                        break;
+                    case 30: recipients.Add("list-ah-elitemanufacturing@msistaff.com"); break;
+                    case 121: recipients.Add("list-ah-wiseplastics@msistaff.com"); break;
+                    case 186: recipients.Add("list-ah-tutco@msistaff.com"); break;
+                    case 158: recipients.Add("list-ah-pmall@msistaff.com"); break;
+                    case 211: recipients.Add("list-ah-continentalweb@msistaff.com"); break;
                 }
-                if( approve )
+
+                string subject, bodyText;
+                if (approve)
                 {
-                    message.Subject = ClientInfo.ClientName + " Hours are approved";
-                    message.Body = "Hours have been approved for " + ClientInfo.ClientName + " for week ending " + this.WeekEnding.ToString("MM/dd/yyyy");
+                    subject = ClientInfo.ClientName + " Hours are approved";
+                    bodyText = "Hours have been approved for " + ClientInfo.ClientName + " for week ending " + this.WeekEnding.ToString("MM/dd/yyyy");
                 }
                 else
                 {
-                    message.Subject = ClientInfo.ClientName + " Hours are UNSUBMITTED";
-                    message.Body = "NOTICE: Hours have been UNSUBMITTED by USER: " + Context.User.Identity.Name + " for CLIENT: " + ClientInfo.ClientName + " for week ending " + this.WeekEnding.ToString("MM/dd/yyyy");
+                    subject = ClientInfo.ClientName + " Hours are UNSUBMITTED";
+                    bodyText = "NOTICE: Hours have been UNSUBMITTED by USER: " + Context.User.Identity.Name + " for CLIENT: " + ClientInfo.ClientName + " for week ending " + this.WeekEnding.ToString("MM/dd/yyyy");
                 }
-                message.IsBodyHtml = false;
 
-                //System.Net.ServicePointManager.SecurityProtocol = System.Net.SecurityProtocolType.Tls;
-                mailClient.Send(message);
+                // Relay through Resend (see MailService / Web.config).
+                MSI.Web.MSINet.Common.MailService.Send(subject, bodyText, recipients, null, null, false, null);
             }
             catch (Exception ex)
             {
                 Console.WriteLine(ex);
-            }
-            finally
-            {
-                if (message != null)
-                {
-                    message.Dispose();
-                }
             }
         }
 

@@ -43,6 +43,7 @@ namespace MSI.Web.MSINet.BusinessEntities
         public DateTime PunchDate { get; set; }
         public DateTime RoundedPunchDate { get; set; }
         public DateTime CreatedDate { get; set; }
+        public decimal PayRate { get; set; }
     }
     public class PunchRecordDisplay
     {
@@ -53,6 +54,7 @@ namespace MSI.Web.MSINet.BusinessEntities
         public DateTime PunchIn { get; set; }
         public DateTime PunchOut { get; set; }
         public double Hours { get; set; }
+        public decimal PayRate { get; set; }
     }
 
     public class PunchReport

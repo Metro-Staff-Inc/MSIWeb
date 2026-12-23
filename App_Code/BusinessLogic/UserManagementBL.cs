@@ -1,8 +1,8 @@
+using MSI.Web.MSINet.BusinessEntities;
+using MSI.Web.MSINet.DataAccess;
 using System;
 using System.Collections.Generic;
 using System.Web.Security;
-using MSI.Web.MSINet.BusinessEntities;
-using MSI.Web.MSINet.DataAccess;
 
 namespace MSI.Web.MSINet.BusinessLogic
 {
@@ -294,7 +294,84 @@ namespace MSI.Web.MSINet.BusinessLogic
                 return new OperationResult { Success = false, Message = ex.Message, ErrorCode = -1 };
             }
         }
-        
+
+        #endregion
+
+        #region Department / Shift Creation
+
+        // New departments get an open-ended first pay rate, matching existing client_pay convention.
+        private static readonly DateTime NewPayRateExpiration = new DateTime(2099, 12, 31);
+
+        public List<ClientLocationInfo> GetClientLocations(int clientId)
+        {
+            return _userManagementDB.GetClientLocations(clientId);
+        }
+
+        public List<ShiftTypeInfo> GetShiftTypes()
+        {
+            return _userManagementDB.GetShiftTypes();
+        }
+
+        /// <summary>
+        /// Creates a department + shift, then its first pay rate.
+        /// If the department commits but the pay rate fails, returns Success=true with a warning
+        /// carrying the new ids: the department is real and the caller must not be told otherwise.
+        /// </summary>
+        public CreateDepartmentResult CreateDepartment(int clientId, int locationId, string departmentName,
+            string shiftDesc, int shiftType, string shiftStartTime, string shiftEndTime, decimal shiftBreakHours,
+            string trackingStartTime, string trackingEndTime, bool trackingMultiDay, int billTypeId,
+            decimal payRate, DateTime payEffectiveDate, string createdBy)
+        {
+            if (string.IsNullOrWhiteSpace(departmentName))
+                return new CreateDepartmentResult { Success = false, Message = "Department name is required.", ErrorCode = 400 };
+            if (payRate < 0)
+                return new CreateDepartmentResult { Success = false, Message = "Pay rate cannot be negative.", ErrorCode = 400 };
+
+            int newDepartmentId, newShiftId;
+            try
+            {
+                _userManagementDB.CreateDepartmentAndShift(clientId, locationId, departmentName.Trim(), shiftDesc,
+                    shiftType, shiftStartTime, shiftEndTime, shiftBreakHours, trackingStartTime, trackingEndTime,
+                    trackingMultiDay, billTypeId, out newDepartmentId, out newShiftId);
+            }
+            catch (Exception ex)
+            {
+                return new CreateDepartmentResult { Success = false, Message = ex.Message, ErrorCode = -1 };
+            }
+
+            if (payRate > 0)
+            {
+                try
+                {
+                    _userManagementDB.SetNewDepartmentPayRate(clientId, newDepartmentId, shiftType, payRate,
+                        payEffectiveDate.Date, NewPayRateExpiration, createdBy);
+                }
+                catch (Exception ex)
+                {
+                    return new CreateDepartmentResult
+                    {
+                        Success = true,
+                        ErrorCode = 1,
+                        DepartmentId = newDepartmentId,
+                        ShiftId = newShiftId,
+                        Message = "Department #" + newDepartmentId + " and shift #" + newShiftId +
+                                  " were created, but the pay rate could not be saved: " + ex.Message +
+                                  " Set the pay rate manually in WebTrax."
+                    };
+                }
+            }
+
+            return new CreateDepartmentResult
+            {
+                Success = true,
+                ErrorCode = 0,
+                DepartmentId = newDepartmentId,
+                ShiftId = newShiftId,
+                Message = "Department #" + newDepartmentId + " created with shift #" + newShiftId +
+                          (payRate > 0 ? " and pay rate " + payRate.ToString("C2") + "." : " (no pay rate set).")
+            };
+        }
+
         #endregion
     }
 }

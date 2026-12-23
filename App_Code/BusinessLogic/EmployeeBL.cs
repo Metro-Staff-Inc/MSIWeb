@@ -131,41 +131,14 @@ namespace MSI.Web.MSINet.BusinessLogic
 
         public void SendHTMLEMail(string title, string body, List<String> emailAddrs)
         {
-            System.Net.Mail.MailMessage message = null;
             try
             {
-                System.Net.Mail.SmtpClient mailClient = new System.Net.Mail.SmtpClient();
-                mailClient.UseDefaultCredentials = false;
-                System.Net.ICredentialsByHost credentials = new System.Net.NetworkCredential("eticket", "eticket");
-                mailClient.Credentials = credentials;
-                mailClient.DeliveryMethod = System.Net.Mail.SmtpDeliveryMethod.Network;
-                mailClient.Host = "smtp.msistaff.com";
-                mailClient.Port = 5190;
-                mailClient.EnableSsl = true;
-
-                message = new System.Net.Mail.MailMessage();
-                message.From = new System.Net.Mail.MailAddress("eticket@msistaff.com");
-
-                foreach (String addr in emailAddrs)
-                {
-                    message.To.Add(addr);
-                }
-                message.Subject = title;
-                message.Body = body;
-                message.IsBodyHtml = true;
-                // Send Mail via SmtpClient
-                mailClient.Send(message);
+                // Relay through Resend (see MailService / Web.config).
+                MSI.Web.MSINet.Common.MailService.Send(title, body, emailAddrs, null, null, true, null);
             }
             catch (Exception ex)
             {
                 Console.WriteLine(ex);
-            }
-            finally
-            {
-                if (message != null)
-                {
-                    message.Dispose();
-                }
             }
         }
 

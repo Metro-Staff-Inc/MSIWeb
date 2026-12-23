@@ -1296,70 +1296,33 @@ namespace MSI.Web.MSINet.DataAccess
 
         private void SendEMail999(int clientID, string title, string body, List<String> emailAddrs)
         {
-            System.Net.Mail.MailMessage message = null;
             try
             {
-                System.Net.Mail.SmtpClient mailClient = new System.Net.Mail.SmtpClient();
-                mailClient.UseDefaultCredentials = false;
-                //System.Net.ICredentialsByHost credentials = new System.Net.NetworkCredential("msibilling", "metroStaffInc60!23");
-                System.Net.ICredentialsByHost credentials = new System.Net.NetworkCredential("MetroStaffInc@gmail.com", /*"Metro2019"*/ "isouhrfseigmwnzs");
-                mailClient.Credentials = credentials;
-                mailClient.DeliveryMethod = System.Net.Mail.SmtpDeliveryMethod.Network;
-                //mailClient.Host = "mail.msistaff.com";
-                //mailClient.Host = "smtp.msistaff.com";
-                //mailClient.Port = 5190; //587
-                mailClient.Port = 587;
-                message = new System.Net.Mail.MailMessage();
-                //message.From = new System.Net.Mail.MailAddress("eticket@msistaff.com");
-                message.From = new System.Net.Mail.MailAddress("MetroStaffInc@gmail.com");
-                mailClient.Host = "smtp.gmail.com";
-                mailClient.EnableSsl = true;
+                // Only Suncast (clientID 8) receives this labor-roster feed.
+                if (clientID != 8) return;
 
+                List<String> recipients = new List<String>();
                 foreach (String addr in emailAddrs)
+                    recipients.Add(addr);
+
+                // Payload kept byte-identical to the legacy feed: octet-stream .txt attachment
+                // named "<title>.txt" containing the roster body; empty message body; fixed subject.
+                List<MSI.Web.MSINet.Common.MailAttachment> atts = new List<MSI.Web.MSINet.Common.MailAttachment>
                 {
-                    switch (clientID)
+                    new MSI.Web.MSINet.Common.MailAttachment
                     {
-                        case 8:
-                            message.To.Add(addr);
-                            break;
+                        FileName = title + ".txt",
+                        TextContent = body,
+                        MediaType = MediaTypeNames.Application.Octet
                     }
-                }
-                message.Subject = "[Labor Roster] [MSI]";
-                message.Body = "";
-                message.IsBodyHtml = false;
-                using (System.IO.MemoryStream memoryStream = new MemoryStream())
-                {
-                    byte[] contentAsBytes = Encoding.UTF8.GetBytes(body);
-                    memoryStream.Write(contentAsBytes, 0, contentAsBytes.Length);
+                };
 
-                    // Set the position to the beginning of the stream.
-                    memoryStream.Seek(0, SeekOrigin.Begin);
-
-                    // Create attachment
-                    ContentType contentType = new ContentType();
-                    contentType.MediaType = MediaTypeNames.Application.Octet;
-                    contentType.Name = title + ".txt";
-                    Attachment attachment = new Attachment(memoryStream, contentType);
-
-                    // Add the attachment
-                    message.Attachments.Add(attachment);
-
-                    // Send Mail via SmtpClient
-                    mailClient.Send(message);
-                }
-                //mailClient.Send(message);
+                // Relay through Resend (see MailService / Web.config). From = configured ResendFrom.
+                MSI.Web.MSINet.Common.MailService.Send("[Labor Roster] [MSI]", "", recipients, null, null, false, atts);
             }
             catch (Exception ex)
             {
-                
                 Console.WriteLine(ex);
-            }
-            finally
-            {
-                if (message != null)
-                {
-                    message.Dispose();
-                }
             }
         }
     }

@@ -837,7 +837,12 @@ namespace MSI.Web.MSINet.DataAccess
                                             payRateSet = true;
                                         }
                                     }
-                                    workSummary.RoundedCheckInDateTime = punchRound;// was part of if block above...  = currentDate;
+                                    // 2026-12-21: punch-IN now follows "Use Exact Punch Times", the same way punch-OUT already does.
+                                    // Before this, the in-punch was always the rounded time, so the preference was only half applied.
+                                    if (hoursReport.UseExactTimes == false || (employeeHistory.ClientID == 381) || (employeeHistory.ClientID >= 325 && employeeHistory.ClientID <= 327))
+                                        workSummary.RoundedCheckInDateTime = punchRound;// was part of if block above...  = currentDate;
+                                    else
+                                        workSummary.RoundedCheckInDateTime = punchExact;
                                     workSummary.CheckInEmployeePunchID = dr.GetInt32(dr.GetOrdinal("employee_punch_id"));
                                     workSummary.ShiftInfo.ShiftID = dr.GetInt32(dr.GetOrdinal("shift_id"));
 

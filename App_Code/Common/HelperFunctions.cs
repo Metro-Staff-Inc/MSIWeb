@@ -479,97 +479,22 @@ namespace MSI.Web.MSINet.Common
 
         public void SendHTMLEMail(string title, string body, string from, List<String> emailAddrs, TextFile textFile = null, bool isHtml = false, List<String> bccEmailAddrs = null)
         {
-            System.Net.Mail.MailMessage message = null;
             try
             {
-                using (MemoryStream ms = new MemoryStream())
+                List<MailAttachment> atts = null;
+                if (textFile != null)
                 {
-                    SmtpClient mailClient = new SmtpClient();
-                    mailClient.UseDefaultCredentials = false;
-
-                    System.Configuration.Configuration rootWebConfig1 =
-                                System.Web.Configuration.WebConfigurationManager.OpenWebConfiguration(null);
-                    System.Configuration.KeyValueConfigurationElement email =
-                    rootWebConfig1.AppSettings.Settings["submitApprovedEmail"];
-                    String fromEmail = null;
-                    if (email == null || email.Value == null || email.Value.Length == 0)
+                    atts = new List<MailAttachment>
                     {
-                        //email = new KeyValueConfigurationElement(  new KeyValuePair<string, string>("email", "metrostaffinc@gmail.com"));
-                        fromEmail = "metrostaffinc@gmail.com";
-                    }
-                    else
-                    {
-                        fromEmail = email.Value;
-                    }
-                    System.Configuration.KeyValueConfigurationElement pwd =
-                    rootWebConfig1.AppSettings.Settings["submitApprovedPwd"];
-                    String fromPwd = null;
-                    if (pwd == null || pwd.Value == null || pwd.Value.Length == 0)
-                    {
-                        //fromPwd = "Metro2019";
-                        fromPwd = "isouhrfseigmwnzs";
-                    }
-                    else
-                    {
-                        fromPwd = pwd.Value;
-                    }
-                    System.Net.ICredentialsByHost credentials = new System.Net.NetworkCredential(fromEmail, fromPwd);
-                    mailClient.Credentials = credentials;
-                    mailClient.DeliveryMethod = System.Net.Mail.SmtpDeliveryMethod.Network;
-                    mailClient.Host = "smtp.gmail.com";
-                    mailClient.Port = 587;
-                    mailClient.EnableSsl = true;
-                    message = new MailMessage();
-                    if (from == null || from.Length == 0)
-                        message.From = new System.Net.Mail.MailAddress(fromEmail);
-                    else
-                        message.From = new System.Net.Mail.MailAddress(from);
-                    foreach (String addr in emailAddrs)
-                    {
-                        message.To.Add(addr);
-                    }
-                    if (bccEmailAddrs != null)
-                    {
-                        foreach (String addr in bccEmailAddrs)
-                        {
-                            message.Bcc.Add(addr);
-                        }
-                    }
-                    message.Subject = title;
-                    message.Body = body;
-                    message.IsBodyHtml = isHtml;
-
-                    if (textFile != null)
-                    {
-                        using (StreamWriter writer = new StreamWriter(ms))
-                        {
-                            writer.WriteLine(textFile.Content);
-                            writer.Flush();
-                            ms.Position = 0;
-
-                            ContentType ct = new ContentType(MediaTypeNames.Text.Plain);
-                            Attachment attach = new Attachment(ms, ct);
-                            attach.ContentDisposition.FileName = textFile.FileName;
-                            message.Attachments.Add(attach);
-                            mailClient.Send(message);
-                        }
-                    }
-                    else
-                    {
-                        mailClient.Send(message);
-                    }
+                        new MailAttachment { FileName = textFile.FileName, TextContent = textFile.Content, MediaType = MediaTypeNames.Text.Plain }
+                    };
                 }
+                // All outbound email now relays through Resend (see MailService / Web.config).
+                MailService.Send(title, body, emailAddrs, from, bccEmailAddrs, isHtml, atts);
             }
             catch (Exception ex)
             {
                 Console.WriteLine(ex);
-            }
-            finally
-            {
-                if (message != null)
-                {
-                    message.Dispose();
-                }
             }
         }
 

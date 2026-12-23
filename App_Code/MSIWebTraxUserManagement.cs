@@ -488,7 +488,61 @@ namespace MSI.Web.Services
             
             return new OperationResult { Success = false, Message = "Invalid credentials", ErrorCode = 401 };
         }
-        
+
+        #endregion
+
+        #region Department / Shift Creation
+
+        [WebMethod]
+        [SoapHeader("CredentialsHeader")]
+        public ClientLocationInfo[] GetClientLocations(int clientId)
+        {
+            if (Membership.ValidateUser(CredentialsHeader.UserName, CredentialsHeader.PWD)
+                && Roles.IsUserInRole(CredentialsHeader.UserName, "Administrator"))
+            {
+                UserManagementBL userManagementBL = new UserManagementBL();
+                return userManagementBL.GetClientLocations(clientId).ToArray();
+            }
+            return new ClientLocationInfo[0];
+        }
+
+        [WebMethod]
+        [SoapHeader("CredentialsHeader")]
+        public ShiftTypeInfo[] GetShiftTypes()
+        {
+            if (Membership.ValidateUser(CredentialsHeader.UserName, CredentialsHeader.PWD)
+                && Roles.IsUserInRole(CredentialsHeader.UserName, "Administrator"))
+            {
+                UserManagementBL userManagementBL = new UserManagementBL();
+                return userManagementBL.GetShiftTypes().ToArray();
+            }
+            return new ShiftTypeInfo[0];
+        }
+
+        /// <summary>
+        /// Creates a department + shift for an existing client at a location, plus its first pay rate.
+        /// Bill type is fixed at 1. Pay rate 0 = skip the pay-rate row.
+        /// </summary>
+        [WebMethod]
+        [SoapHeader("CredentialsHeader")]
+        public CreateDepartmentResult CreateDepartment(int clientId, int locationId, string departmentName,
+            string shiftDesc, int shiftType, string shiftStartTime, string shiftEndTime, decimal shiftBreakHours,
+            string trackingStartTime, string trackingEndTime, bool trackingMultiDay,
+            decimal payRate, DateTime payEffectiveDate)
+        {
+            if (!Membership.ValidateUser(CredentialsHeader.UserName, CredentialsHeader.PWD))
+                return new CreateDepartmentResult { Success = false, Message = "Invalid credentials", ErrorCode = 401 };
+
+            if (!Roles.IsUserInRole(CredentialsHeader.UserName, "Administrator"))
+                return new CreateDepartmentResult { Success = false, Message = "Unauthorized", ErrorCode = 401 };
+
+            const int BillTypeId = 1;
+            UserManagementBL userManagementBL = new UserManagementBL();
+            return userManagementBL.CreateDepartment(clientId, locationId, departmentName, shiftDesc, shiftType,
+                shiftStartTime, shiftEndTime, shiftBreakHours, trackingStartTime, trackingEndTime,
+                trackingMultiDay, BillTypeId, payRate, payEffectiveDate, CredentialsHeader.UserName);
+        }
+
         #endregion
     }
 }

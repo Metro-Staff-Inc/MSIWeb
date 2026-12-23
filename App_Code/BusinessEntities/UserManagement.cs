@@ -59,4 +59,31 @@ namespace MSI.Web.MSINet.BusinessEntities
         public string Message { get; set; }
         public int ErrorCode { get; set; }
     }
+
+    /// <summary>
+    /// A client's physical location (dbo.client_location)
+    /// </summary>
+    public class ClientLocationInfo
+    {
+        public int LocationId { get; set; }
+        public string LocationName { get; set; }
+    }
+
+    /// <summary>
+    /// A shift type code and its display name (dbo.shift_type)
+    /// </summary>
+    public class ShiftTypeInfo
+    {
+        public int ShiftType { get; set; }
+        public string ShiftName { get; set; }
+    }
+
+    /// <summary>
+    /// Result of creating a department + shift. DepartmentId/ShiftId are 0 on failure.
+    /// </summary>
+    public class CreateDepartmentResult : OperationResult
+    {
+        public int DepartmentId { get; set; }
+        public int ShiftId { get; set; }
+    }
 }

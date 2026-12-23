@@ -73,7 +73,8 @@ namespace MSI.Web.MSINet.BusinessLogic
                 Name = ((PunchRecord)pr[0]).FullName,
                 Department = ((PunchRecord)pr[0]).Department,
                 Shift = ((PunchRecord)pr[0]).Shift,
-                PunchIn = ((PunchRecord)pr[0]).RoundedPunchDate
+                PunchIn = ((PunchRecord)pr[0]).RoundedPunchDate,
+                PayRate = ((PunchRecord)pr[0]).PayRate
             };
 
             for ( int i=1; i<punchReport.PunchRecord.Count; i++ )
@@ -88,7 +89,8 @@ namespace MSI.Web.MSINet.BusinessLogic
                         Name = ((PunchRecord)pr[i]).FullName,
                         Department = ((PunchRecord)pr[i]).Department,
                         Shift = ((PunchRecord)pr[i]).Shift,
-                        PunchIn = ((PunchRecord)pr[i]).RoundedPunchDate
+                        PunchIn = ((PunchRecord)pr[i]).RoundedPunchDate,
+                        PayRate = ((PunchRecord)pr[i]).PayRate
                     };
                 }
                 else

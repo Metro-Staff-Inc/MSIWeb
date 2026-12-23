@@ -521,7 +521,11 @@ namespace MSI.Web.MSINet.DataAccess
                                     //    workSummary.RoundedCheckInDateTime = dr.GetDateTime(dr.GetOrdinal("rounded_punch_dt"));
                                     //else
 
-                                    workSummary.RoundedCheckInDateTime = punchRound;// was part of if block above...  = currentDate;
+                                    // 2026-12-21: punch-IN now follows "Use Exact Punch Times", the same way punch-OUT already does (kept in step with HoursReportDB).
+                                    if (hoursReport.UseExactTimes == false)
+                                        workSummary.RoundedCheckInDateTime = punchRound;// was part of if block above...  = currentDate;
+                                    else
+                                        workSummary.RoundedCheckInDateTime = punchExact;
                                     workSummary.CheckInEmployeePunchID = dr.GetInt32(dr.GetOrdinal("employee_punch_id"));
                                     workSummary.ShiftInfo.ShiftID = dr.GetInt32(dr.GetOrdinal("shift_id"));
                                     //if (hoursReport.ClientID == 113 || hoursReport.ClientID == 178 && hoursReport.UseExactTimes == false) // added creative werks to art.schumann

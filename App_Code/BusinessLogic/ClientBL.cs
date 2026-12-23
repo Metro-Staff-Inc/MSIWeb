@@ -228,35 +228,16 @@ namespace MSI.Web.MSINet.BusinessLogic
         }
         private void SendEMail()
         {
-            System.Net.Mail.MailMessage message = null;
             try
             {
-                System.Net.Mail.SmtpClient mailClient = new System.Net.Mail.SmtpClient();
-                mailClient.UseDefaultCredentials = false;
-                System.Net.ICredentialsByHost credentials = new System.Net.NetworkCredential("jonathanmurfey@gmail.com", "lkjhlkjh");
-                mailClient.Credentials = credentials;
-                mailClient.DeliveryMethod = System.Net.Mail.SmtpDeliveryMethod.Network;
-                mailClient.Host = "smtp.msistaff.com";
-                mailClient.Port = 5190; //587
-                message = new System.Net.Mail.MailMessage();
-                message.From = new System.Net.Mail.MailAddress("jmurfey@msistaff.com");
-                message.To.Add("jmurfey@msistaff.com");
-                message.Subject = "Request For Employees";
-                message.Body = "Employees have been requested for week ending " + DateTime.Now.ToString("MM/dd/yyyy");
-                message.IsBodyHtml = false;
-
-                mailClient.Send(message);
+                // Relay through Resend (see MailService / Web.config).
+                MSI.Web.MSINet.Common.MailService.Send("Request For Employees",
+                    "Employees have been requested for week ending " + DateTime.Now.ToString("MM/dd/yyyy"),
+                    "admin@msistaff.com", null, false);
             }
             catch (Exception ex)
             {
                 Console.WriteLine(ex);
-            }
-            finally
-            {
-                if (message != null)
-                {
-                    message.Dispose();
-                }
             }
         }
 

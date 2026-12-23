@@ -2403,6 +2403,13 @@
                         <asp:HyperLink ID="lnkExport" Target="_blank" NavigateURL="~/auth/HoursReportExcel.aspx?date=" runat="server" Text="Export Summary to Excel"></asp:HyperLink>
                         <br /><asp:HyperLink ID="lnkExportDetail" Target="_blank" NavigateURL="~/auth/HoursReportExcel.aspx?date=" runat="server" Text="Export Detail to Excel"></asp:HyperLink>
                         <br /><asp:HyperLink ID="lnkExportPeekABoo" Target="_blank" NavigateURL="~/auth/HoursReportExcel.aspx?date=" runat="server" Text="Export Data For PeekABoo"></asp:HyperLink>
+                        <br /><asp:HyperLink ID="lnkExportDailyLabor" Target="_blank" Visible="false" NavigateURL="~/auth/DailyLaborReportXlsx.aspx?date=" runat="server" Text="Export Daily Labor Report (Excel)"></asp:HyperLink>
+                        <asp:PlaceHolder ID="phShiftHeadcount" runat="server" Visible="false">
+                            <br />Shift Headcount (clocked in now):
+                            <asp:HyperLink ID="lnkShiftHeadcount1" Target="_blank" NavigateURL="~/auth/ShiftHeadcountXlsx.aspx?shift=1" runat="server" Text="1st"></asp:HyperLink>&nbsp;|&nbsp;
+                            <asp:HyperLink ID="lnkShiftHeadcount2" Target="_blank" NavigateURL="~/auth/ShiftHeadcountXlsx.aspx?shift=2" runat="server" Text="2nd"></asp:HyperLink>&nbsp;|&nbsp;
+                            <asp:HyperLink ID="lnkShiftHeadcount3" Target="_blank" NavigateURL="~/auth/ShiftHeadcountXlsx.aspx?shift=3" runat="server" Text="3rd"></asp:HyperLink>
+                        </asp:PlaceHolder>
                     </asp:TableCell>
                     <asp:TableCell VerticalAlign="Top" HorizontalAlign="Right">
                         <asp:Panel ID="pnlTotals" runat="server" BackColor="White" BorderStyle="Inset" HorizontalAlign="Center" Width="260px">

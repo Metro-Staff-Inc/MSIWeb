@@ -85,6 +85,17 @@ namespace MSI.Web.MSINet.DataAccess
                 IDataReader dr = dbSvc.ExecuteReader(cw);
                 try
                 {
+                    // pay_rate is optional: only read it if the stored proc actually returns the
+                    // column, so this code is safe to deploy before/independently of the SP change.
+                    bool hasPayRate = false;
+                    for (int c = 0; c < dr.FieldCount; c++)
+                    {
+                        if (string.Equals(dr.GetName(c), "pay_rate", StringComparison.OrdinalIgnoreCase))
+                        {
+                            hasPayRate = true;
+                            break;
+                        }
+                    }
                     while (dr.Read())
                     {
                         PunchRecord pr = new PunchRecord();
@@ -96,6 +107,11 @@ namespace MSI.Web.MSINet.DataAccess
                         pr.PunchDate = dr.GetDateTime(dr.GetOrdinal("punch_dt"));
                         pr.RoundedPunchDate = dr.GetDateTime(dr.GetOrdinal("rounded_punch_dt"));
                         pr.Shift = dr.GetInt32(dr.GetOrdinal("shift"));
+                        if (hasPayRate)
+                        {
+                            int prIdx = dr.GetOrdinal("pay_rate");
+                            pr.PayRate = dr.IsDBNull(prIdx) ? 0m : Convert.ToDecimal(dr.GetValue(prIdx));
+                        }
                         pr.FullName = pr.LastName + ", " + pr.FirstName;
                         punchReport.PunchRecord.Add(pr);
                     }

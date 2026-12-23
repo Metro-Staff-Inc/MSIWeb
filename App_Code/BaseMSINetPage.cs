@@ -292,33 +292,8 @@ namespace MSI.Web.MSINet
 
         protected void SendHTMLEMail(string subject, string htmlBody, string toAddress)
         {
-            System.Net.Mail.MailMessage message = null;
-            try
-            {
-                System.Net.Mail.SmtpClient mailClient = new System.Net.Mail.SmtpClient();
-                mailClient.UseDefaultCredentials = false;
-                System.Net.ICredentialsByHost credentials = new System.Net.NetworkCredential("eticket", "eticket");
-                mailClient.Credentials = credentials;
-                mailClient.DeliveryMethod = System.Net.Mail.SmtpDeliveryMethod.Network;
-                mailClient.Host = "smtp.msistaff.com";
-                mailClient.Port = 5190;
-                message = new System.Net.Mail.MailMessage("eticket@msistaff.com", toAddress);
-                message.Subject = subject + toAddress.ToString();
-                message.Body = htmlBody;
-                message.IsBodyHtml = true;
-                mailClient.Send(message);
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-            finally
-            {
-                if (message != null)
-                {
-                    message.Dispose();
-                }
-            }
+            // Relay through Resend (see MailService / Web.config). From = configured ResendFrom.
+            MSI.Web.MSINet.Common.MailService.Send(subject + toAddress, htmlBody, toAddress, null, true);
         }
     }
 }
